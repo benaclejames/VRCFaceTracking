@@ -45,6 +45,40 @@ public class OscMessage
         Address = address;
         _arguments = arguments;
     }
+    
+    // Babble compat
+    public OscMessage(byte[] bytes, int len, ref int messageIndex)
+    {
+        IOSCPacket? packet;
+        try
+        {
+            packet = OSCDecoder.Decode(bytes[..len]);
+        }
+        catch (Exception e)
+        {
+            return;
+        }
+
+        if (packet == null) return;
+
+        switch (packet)
+        {
+            case OSCMessage msg:
+                Address = msg.Address;
+                Value = msg.Arguments;
+                messageIndex++;
+                break;
+            case OSCBundle bundle:
+                var firstPacket = bundle.Packets.FirstOrDefault();
+                if (firstPacket == null) return;
+
+                var firstMessage = firstPacket as OscMessage;
+                Address = firstMessage.Address;
+                Value = firstMessage.Value;
+                messageIndex++;
+                break;
+        }
+    }
 
     // Creates an OscMessage that references a caller-owned buffer. The caller may rewrite its contents
     // in place between sends; the buffer is read when the message is encoded.
