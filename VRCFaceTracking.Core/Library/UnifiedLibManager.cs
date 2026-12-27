@@ -48,7 +48,10 @@ public partial class UnifiedLibManager : ILibManager
         _sendCoordinator = sendCoordinator;
 
         LoadedModulesMetadata = new ObservableCollection<ModuleMetadataInternal>();
-        _sandboxProcessPath = Path.GetFullPath(RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "VRCFaceTracking.ModuleProcess.exe" : "VRCFaceTracking.ModuleProcess");
+        var sandboxProcessName = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            ? "VRCFaceTracking.ModuleProcess.exe"
+            : "VRCFaceTracking.ModuleProcess";
+        _sandboxProcessPath = Path.Combine(AppContext.BaseDirectory, sandboxProcessName);
         if ( !File.Exists(_sandboxProcessPath) )
         {
             // @TODO: Better error handling
