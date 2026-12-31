@@ -70,6 +70,9 @@ public class MainStandalone : IMainService
 
         if (isWindows)
         {
+            if (!Utils.DisableProcessThrottling()) {
+                _logger.LogWarning("Failed to disable power throttling! VRCFaceTracking may be less responsive if not in focus...");
+            }
             Utils.TimeBeginPeriod(1);
         }
 

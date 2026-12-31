@@ -92,4 +92,68 @@ public static class Utils
             }
         }
     }
+
+#if WINDOWS
+    // from processthreadsapi.h
+    const uint PROCESS_POWER_THROTTLING_CURRENT_VERSION = 1;
+
+    [Flags]
+    public enum ProcessorPowerThrottlingFlags : uint {
+        None = 0x0,
+        PROCESS_POWER_THROTTLING_EXECUTION_SPEED = 0x1,
+        PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION = 0x4,
+    }
+
+    public enum PROCESS_INFORMATION_CLASS {
+        ProcessMemoryPriority,                       // MEMORY_PRIORITY_INFORMATION
+        ProcessMemoryExhaustionInfo,                 // PROCESS_MEMORY_EXHAUSTION_INFO
+        ProcessAppMemoryInfo,                        // APP_MEMORY_INFORMATION
+        ProcessInPrivateInfo,                        // BOOLEAN
+        ProcessPowerThrottling,                      // PROCESS_POWER_THROTTLING_STATE
+        ProcessReservedValue1,                       // Used to be for ProcessActivityThrottlePolicyInfo
+        ProcessTelemetryCoverageInfo,                // TELEMETRY_COVERAGE_POINT
+        ProcessProtectionLevelInfo,                  // PROCESS_PROTECTION_LEVEL_INFORMATION
+        ProcessLeapSecondInfo,                       // PROCESS_LEAP_SECOND_INFO
+        ProcessMachineTypeInfo,                      // PROCESS_MACHINE_INFORMATION
+        ProcessOverrideSubsequentPrefetchParameter,  // OVERRIDE_PREFETCH_PARAMETER
+        ProcessMaxOverridePrefetchParameter,         // OVERRIDE_PREFETCH_PARAMETER
+        ProcessInformationClassMax,
+    }
+        
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PROCESS_POWER_THROTTLING_STATE {
+        public uint Version;
+        public ProcessorPowerThrottlingFlags ControlMask;
+        public ProcessorPowerThrottlingFlags StateMask;
+    }
+
+    // https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getcurrentprocess
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetCurrentProcess();
+
+    // https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetProcessInformation(IntPtr hProcess, PROCESS_INFORMATION_CLASS ProcessInformationClass, ref PROCESS_POWER_THROTTLING_STATE ProcessInformation, uint ProcessInformationSize);
+
+#endif // WINDOWS
+
+    public static bool DisableProcessThrottling() {
+#if WINDOWS
+        // disable process throttling to make spacecal work better as a background vr utility app
+        // https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation
+        var powerThrottling = new PROCESS_POWER_THROTTLING_STATE
+        {
+            Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+            ControlMask =
+                ProcessorPowerThrottlingFlags.PROCESS_POWER_THROTTLING_EXECUTION_SPEED |
+                ProcessorPowerThrottlingFlags.PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION,
+            StateMask = ProcessorPowerThrottlingFlags.None,
+        };
+
+        return SetProcessInformation(GetCurrentProcess(), PROCESS_INFORMATION_CLASS.ProcessPowerThrottling, ref powerThrottling, (uint)sizeof(PROCESS_POWER_THROTTLING_STATE));
+#else
+        return true;
+#endif // WINDOWS
+    }
 }
