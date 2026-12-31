@@ -140,7 +140,7 @@ public static class Utils
 
     public static bool DisableProcessThrottling() {
 #if WINDOWS
-        // disable process throttling to make spacecal work better as a background vr utility app
+        // disable process throttling to make vrcft work better as a background vr utility app
         // https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation
         var powerThrottling = new PROCESS_POWER_THROTTLING_STATE
         {
