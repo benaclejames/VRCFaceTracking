@@ -148,9 +148,7 @@ public static class Utils
             ControlMask =
                 ProcessorPowerThrottlingFlags.PROCESS_POWER_THROTTLING_EXECUTION_SPEED |
                 ProcessorPowerThrottlingFlags.PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION,
-            StateMask =
-                ProcessorPowerThrottlingFlags.PROCESS_POWER_THROTTLING_EXECUTION_SPEED |
-                ProcessorPowerThrottlingFlags.PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION,
+            StateMask = ProcessorPowerThrottlingFlags.None,
         };
 
         return SetProcessInformation(GetCurrentProcess(), PROCESS_INFORMATION_CLASS.ProcessPowerThrottling, ref powerThrottling, (uint)sizeof(PROCESS_POWER_THROTTLING_STATE));
