@@ -93,7 +93,6 @@ public static class Utils
         }
     }
 
-#if WINDOWS
     // from processthreadsapi.h
     const uint PROCESS_POWER_THROTTLING_CURRENT_VERSION = 1;
 
@@ -136,13 +135,15 @@ public static class Utils
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetProcessInformation(IntPtr hProcess, PROCESS_INFORMATION_CLASS ProcessInformationClass, ref PROCESS_POWER_THROTTLING_STATE ProcessInformation, uint ProcessInformationSize);
 
-#endif // WINDOWS
-
     public static bool DisableProcessThrottling() {
-#if WINDOWS
+        if (!OperatingSystem.IsWindows())
+            return true;
+
+        uint size = (uint)Marshal.SizeOf<PROCESS_POWER_THROTTLING_STATE>();
+        
         // disable process throttling to make vrcft work better as a background vr utility app
         // https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation
-        var powerThrottling = new PROCESS_POWER_THROTTLING_STATE
+        var powerThrottlingState = new PROCESS_POWER_THROTTLING_STATE
         {
             Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION,
             ControlMask =
@@ -151,9 +152,11 @@ public static class Utils
             StateMask = ProcessorPowerThrottlingFlags.None,
         };
 
-        return SetProcessInformation(GetCurrentProcess(), PROCESS_INFORMATION_CLASS.ProcessPowerThrottling, ref powerThrottling, (uint)sizeof(PROCESS_POWER_THROTTLING_STATE));
-#else
-        return true;
-#endif // WINDOWS
+        if (SetProcessInformation(GetCurrentProcess(), PROCESS_INFORMATION_CLASS.ProcessPowerThrottling, ref powerThrottlingState, size))
+            return true;
+
+        // older windows versions may reject the timer flag
+        powerThrottlingState.ControlMask = ProcessorPowerThrottlingFlags.PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
+        return SetProcessInformation(GetCurrentProcess(), PROCESS_INFORMATION_CLASS.ProcessPowerThrottling, ref powerThrottlingState, size);
     }
 }
