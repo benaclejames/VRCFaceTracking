@@ -114,10 +114,7 @@ public partial class ModuleProcessMain
 
         if (OperatingSystem.IsWindows())
         {
-            if (!Core.Utils.DisableProcessThrottling()) {
-                Logger.LogWarning("Failed to disable power throttling! VRCFaceTracking may be less responsive if not in focus...");
-            }
-            Core.Utils.TimeBeginPeriod(1);
+            Core.Utils.TimeEndPeriod(1);
         }
 
         Environment.Exit(ModuleProcessExitCodes.OK);
